@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EulerSolve Pro</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' } 
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-white transition-colors duration-200">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between px-8 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
+        <div class="flex items-center gap-4">
+            <div class="bg-emerald-600 p-2 rounded-lg text-white">
+                <i data-lucide="activity" class="w-6 h-6"></i>
+            </div>
+            <h1 class="text-3xl font-black text-slate-800 dark:text-white">EulerSolve</h1>
+            <span class="ml-6 text-lg font-bold text-emerald-600 border-b-4 border-emerald-600 pb-1 hidden md:block">Dashboard</span>
+        </div>
+        
+        <button onclick="toggleDarkMode()" class="p-3 bg-slate-100 dark:bg-slate-800 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition border border-slate-200 dark:border-transparent">
+            <i data-lucide="moon" id="themeIcon" class="w-5 h-5 text-slate-600 dark:text-yellow-400"></i>
+        </button>
+    </header>
+
+    <div class="flex">
+        <!-- Sidebar -->
+        <aside class="w-72 min-h-screen bg-white dark:bg-slate-900 p-6 flex flex-col gap-4 border-r border-slate-200 dark:border-slate-800">
+            <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2">Navegação</p>
+            
+            <button class="flex items-center gap-3 p-4 rounded-xl bg-emerald-500 text-white font-black text-lg shadow-md">
+                <i data-lucide="layout-dashboard"></i> Cálculos
+            </button>
+            <button onclick="abrirTeoria()" class="flex items-center gap-3 p-4 rounded-xl text-slate-600 dark:text-slate-300 font-bold text-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i data-lucide="book-open"></i> Teoria (Ajuda)
+            </button>
+            <button onclick="abrirHistorico()" class="flex items-center gap-3 p-4 rounded-xl text-slate-600 dark:text-slate-300 font-bold text-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i data-lucide="history"></i> Histórico
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-8">
+            <div class="flex justify-between items-center mb-8 border-b border-slate-200 pb-6 dark:border-slate-800">
+                <div>
+                    <h2 class="text-3xl font-black text-slate-800 dark:text-white">Espaço de Trabalho</h2>
+                    <p class="text-slate-500 dark:text-slate-400 font-medium text-lg mt-1">Preencha os dados e execute a simulação.</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="resetar()" class="px-5 py-3 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-white rounded-xl font-bold flex items-center gap-2 hover:bg-slate-50 shadow-sm">
+                        <i data-lucide="rotate-ccw" class="w-5 h-5"></i> Resetar
+                    </button>
+                    <!-- BOTÃO CSV FUNCIONAL -->
+                    <button onclick="exportarCSV()" class="px-5 py-3 bg-emerald-50 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 rounded-xl font-bold flex items-center gap-2 hover:bg-emerald-100 transition-colors shadow-sm">
+                        <i data-lucide="file-spreadsheet" class="w-5 h-5"></i> Exportar CSV
+                    </button>
+                    <button onclick="calcularEuler()" class="px-6 py-3 bg-slate-800 dark:bg-emerald-600 text-white rounded-xl font-black text-lg flex items-center gap-2 shadow-md hover:scale-105 transition-transform">
+                        <i data-lucide="play" class="w-5 h-5"></i> Executar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid Dashboard -->
+            <div class="grid grid-cols-12 gap-8">
+                <!-- Parâmetros e Status -->
+                <div class="col-span-12 lg:col-span-4 flex flex-col gap-6">
+                    
+                    <div class="bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                        <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-6">Parâmetros Matemáticos</h3>
+                        
+                        <div class="space-y-6">
+                            <!-- FUNÇÃO -->
+                            <div>
+                                <div class="flex items-center mb-2 tooltip-wrap">
+                                    <label class="text-sm font-bold text-slate-700 dark:text-white uppercase tracking-wide">Equação y' = f(x, y)</label>
+                                    <div class="tooltip-icon">?</div>
+                                    <div class="tooltip-text professional-tooltip">
+                                        <strong class="text-emerald-400 block mb-1">Menu de Funções:</strong>
+                                        <p class="text-slate-300">Escolha uma fórmula. O sistema calculará Euler e a solução exata analítica.</p>
+                                    </div>
+                                </div>
+                                <!-- Input agora tem borda e fundo branco no modo light -->
+                                <select id="funcao" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-transparent p-4 rounded-xl font-bold text-lg text-slate-800 dark:text-white shadow-sm focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none cursor-pointer transition-all">
+                                    <option value="y">y (Crescimento Exponencial)</option>
+                                    <option value="-y">-y (Decaimento Suave)</option>
+                                    <option value="sin(x)">sin(x) (Onda Senoidal)</option>
+                                    <option value="x + y">x + y (Crescimento Acelerado)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <!-- Y(0) -->
+                                <div class="col-span-1">
+                                    <div class="flex items-center mb-2 tooltip-wrap">
+                                        <label class="text-sm font-bold text-slate-700 dark:text-white uppercase tracking-wide">y(0) Inicial</label>
+                                        <div class="tooltip-icon">?</div>
+                                        <div class="tooltip-text professional-tooltip">
+                                            <strong class="text-emerald-400 block mb-1">Condição Inicial</strong>
+                                            <p class="text-slate-300 mt-1">Define de qual valor no eixo Y a sua curva vai começar a ser desenhada.</p>
+                                        </div>
+                                    </div>
+                                    <input id="y0" type="number" placeholder="Ex: 1" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-transparent shadow-sm p-4 rounded-xl font-bold text-lg text-slate-800 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-cursor transition-all">
+                                </div>
+                                
+                                <!-- PASSO H -->
+                                <div class="col-span-1">
+                                    <div class="flex items-center mb-2 tooltip-wrap">
+                                        <label class="text-sm font-bold text-slate-700 dark:text-white uppercase tracking-wide">Passo (h)</label>
+                                        <div class="tooltip-icon">?</div>
+                                        <div class="tooltip-text professional-tooltip">
+                                            <strong class="text-emerald-400 block mb-1">Tamanho do Salto</strong>
+                                            <ul class="space-y-1 ml-4 list-disc text-slate-300 mt-2">
+                                                <li><b class="text-white">0.05</b> - Curva muito precisa e suave.</li>
+                                                <li><b class="text-white">0.5</b> - Rápido, porém menos preciso.</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <input id="stepH" type="number" step="0.01" placeholder="Ex: 0.1" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-transparent shadow-sm p-4 rounded-xl font-bold text-lg text-slate-800 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-cursor transition-all">
+                                </div>
+
+                                <!-- LIMITE -->
+                                <div class="col-span-2 mt-2">
+                                    <div class="flex items-center mb-2 tooltip-wrap">
+                                        <label class="text-sm font-bold text-slate-700 dark:text-white uppercase tracking-wide">Intervalo / Iterações</label>
+                                        <div class="tooltip-icon">?</div>
+                                        <div class="tooltip-text professional-tooltip">
+                                            <strong class="text-emerald-400 block mb-1">Intervalo de Integração</strong>
+                                            <p class="text-slate-300 mt-1">Quantos passos o algoritmo deve dar. Ex: 50</p>
+                                        </div>
+                                    </div>
+                                    <input id="iterLimit" type="number" placeholder="Ex: 50" class="w-full bg-white dark:bg-slate-800 border border-slate-300 dark:border-transparent shadow-sm p-4 rounded-xl font-bold text-lg text-slate-800 dark:text-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-cursor transition-all">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Status da Função (Mantive escuro mesmo no modo light pra dar cara de terminal de engenharia) -->
+                    <div class="bg-slate-800 p-6 rounded-2xl text-white shadow-md">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-xs font-bold text-slate-300 uppercase tracking-widest">Status ao Vivo</h3>
+                            <i data-lucide="terminal" class="w-5 h-5 text-emerald-400"></i>
+                        </div>
+                        <div class="p-4 bg-slate-900 rounded-xl border border-slate-600 border-dashed">
+                            <p id="previewFuncao" class="text-xl font-mono text-emerald-400 font-bold italic">f(x, y) = ...</p>
+                            <p class="text-xs text-slate-400 mt-3 font-bold uppercase flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sistema Pronto
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Gráfico e Tabela -->
+                <div class="col-span-12 lg:col-span-8 bg-white dark:bg-slate-900 p-8 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Visualização da Trajetória</h3>
+                    </div>
+                    <div class="h-[400px] w-full">
+                        <canvas id="eulerChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="col-span-12 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                    <div class="p-6 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+                        <h3 class="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">Registros de Iteração</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <!-- Cabeçalho com cor de fundo melhorada -->
+                            <thead class="bg-slate-100 dark:bg-slate-800/50 text-slate-600 dark:text-slate-400 uppercase text-xs font-black border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="px-8 py-4">Passo (n)</th>
+                                    <th class="px-8 py-4">Tempo (x)</th>
+                                    <th class="px-8 py-4">Valor Estimado (y)</th>
+                                    <th class="px-8 py-4">Status</th>
+                                </tr>
+                            </thead>
+                            <!-- Divisores de linha mais marcantes -->
+                            <tbody id="tableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modais -->
+    <div id="modalHistorico" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-all">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-2xl p-8 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-start mb-6 border-b border-slate-200 dark:border-slate-700 pb-4">
+                <div>
+                    <h2 class="text-2xl font-black text-slate-800 dark:text-white">Histórico de Execuções</h2>
+                    <button onclick="limparHistoricoTudo()" class="text-sm text-red-500 hover:text-red-700 font-bold mt-2 flex items-center gap-1 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i> Limpar todo o histórico
+                    </button>
+                </div>
+                <button onclick="fecharModais()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white transition"><i data-lucide="x" class="w-8 h-8"></i></button>
+            </div>
+            <ul id="listaHistorico" class="space-y-3 max-h-[400px] overflow-y-auto pr-2">
+            </ul>
+        </div>
+    </div>
+
+    <div id="modalTeoria" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-all">
+        <div class="bg-white dark:bg-slate-900 w-full max-w-lg p-8 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-black text-emerald-600">Método de Euler</h2>
+                <button onclick="fecharModais()" class="text-slate-400 hover:text-red-500"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <p class="text-lg font-medium text-slate-700 dark:text-slate-300 mb-4">Fórmula Base:</p>
+            <div class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-xl text-center font-mono text-xl font-black mb-6 text-slate-800 dark:text-white">
+                y<sub>n+1</sub> = y<sub>n</sub> + h * f(x<sub>n</sub>, y<sub>n</sub>)
+            </div>
+            <p class="text-slate-600 dark:text-slate-400 mb-6 font-medium">Esta fórmula utiliza a inclinação (derivada f(x,y)) no ponto atual para traçar uma reta até o próximo ponto definido pelo passo h.</p>
+            <button onclick="fecharModais()" class="w-full py-3 bg-slate-800 dark:bg-emerald-600 text-white rounded-xl font-bold hover:scale-105 transition-transform shadow-md">Entendi, fechar.</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

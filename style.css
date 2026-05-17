@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+
+body { font-family: 'Inter', sans-serif; }
+
+.text-cursor { cursor: text !important; }
+
+/* Sistema de Tooltip Seguro e Profissional */
+.tooltip-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.tooltip-icon {
+    margin-left: 8px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #cbd5e1;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    cursor: help;
+    transition: all 0.2s;
+    z-index: 10;
+}
+
+.tooltip-icon:hover {
+    background-color: #10b981;
+    color: white;
+}
+
+.tooltip-text.professional-tooltip {
+    width: 280px; 
+    text-align: left; 
+    padding: 16px;
+}
+
+.tooltip-text {
+    visibility: hidden;
+    background-color: #0f172a;
+    color: #fff;
+    border-radius: 12px;
+    position: absolute;
+    z-index: 100;
+    bottom: 150%;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    line-height: 1.5;
+}
+
+.tooltip-text::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    margin-left: -6px;
+    border-width: 6px;
+    border-style: solid;
+    border-color: #0f172a transparent transparent transparent;
+}
+
+.tooltip-wrap:hover .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+    transform: translateX(-50%) translateY(-5px);
+}
+
+/* Modo Dark Tooltip */
+html.dark .tooltip-icon { background-color: #334155; color: #e2e8f0; }
+html.dark .tooltip-icon:hover { background-color: #10b981; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+html.dark ::-webkit-scrollbar-thumb { background: #475569; }
