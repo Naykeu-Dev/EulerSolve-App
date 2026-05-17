@@ -3,7 +3,47 @@ let chart;
 let historico = [];
 let dadosExportacaoCSV = []; 
 
-// Atualiza a telinha preta quando muda a função
+// ---- SISTEMA DE LOCAL STORAGE ----
+function salvarDadosNoNavegador() {
+    const dados = {
+        func: document.getElementById('funcao').value,
+        y0: document.getElementById('y0').value,
+        h: document.getElementById('stepH').value,
+        lim: document.getElementById('iterLimit').value,
+        hist: historico
+    };
+    localStorage.setItem('eulerAppData', JSON.stringify(dados));
+}
+
+function carregarDadosDoNavegador() {
+    const temaSalvo = localStorage.getItem('eulerTheme');
+    if (temaSalvo === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('themeIcon').setAttribute('data-lucide', 'sun');
+    } else {
+        document.documentElement.classList.remove('dark');
+        document.getElementById('themeIcon').setAttribute('data-lucide', 'moon');
+    }
+    lucide.createIcons();
+
+    const dadosSalvos = localStorage.getItem('eulerAppData');
+    if (dadosSalvos) {
+        const dados = JSON.parse(dadosSalvos);
+        document.getElementById('funcao').value = dados.func || 'x + y'; // Começa com o Exemplo do Slide
+        document.getElementById('y0').value = dados.y0 || '1';
+        document.getElementById('stepH').value = dados.h || '0.1';
+        document.getElementById('iterLimit').value = dados.lim || '3';
+        historico = dados.hist || [];
+    } else {
+        // Se for a primeira vez que abre o site, carrega os dados do Slide 6
+        document.getElementById('funcao').value = 'x + y';
+        document.getElementById('y0').value = '1';
+        document.getElementById('stepH').value = '0.1';
+        document.getElementById('iterLimit').value = '3';
+    }
+}
+// -----------------------------------------------
+
 document.getElementById('funcao').addEventListener('change', function(e) {
     let val = e.target.value;
     document.getElementById('previewFuncao').innerText = val ? `f(x, y) = ${val}` : "f(x, y) = ...";
@@ -14,14 +54,16 @@ function toggleDarkMode() {
     const isDark = document.documentElement.classList.contains('dark');
     document.getElementById('themeIcon').setAttribute('data-lucide', isDark ? 'sun' : 'moon');
     lucide.createIcons();
+    
+    localStorage.setItem('eulerTheme', isDark ? 'dark' : 'light');
     if(chart) calcularEuler(); 
 }
 
-// Matemática da Solução Exata Analítica (Para comparar com Euler no Gráfico)
 function calcularSolucaoExata(fStr, x, y0) {
     if (fStr === 'y') return y0 * Math.exp(x);
     if (fStr === '-y') return y0 * Math.exp(-x);
     if (fStr === 'sin(x)') return y0 + 1 - Math.cos(x);
+    // Formula Exata do Slide 6: y = 2e^x - x - 1
     if (fStr === 'x + y') return (y0 + 1) * Math.exp(x) - x - 1;
     return 0;
 }
@@ -35,68 +77,67 @@ function calcularEuler() {
     const fStr = inputF ? inputF : "y"; 
     const y0 = isNaN(inputY) ? 1 : inputY; 
     const h = isNaN(inputH) ? 0.1 : inputH; 
-    const limit = isNaN(inputL) ? 50 : inputL; 
+    const limit = isNaN(inputL) ? 10 : inputL; 
 
-    let dadosX = [0];
-    let dadosY_Euler = [y0];
-    let dadosY_Exato = [y0]; 
+    let dadosX = [];
+    let dadosY_Euler = [];
+    let dadosY_Exato = []; 
     let rowsHTML = "";
     
-    // Inicia os dados para o CSV
-    dadosExportacaoCSV = [["Passo_n", "Tempo_x", "Valor_Euler_y", "Valor_Exato_y"]];
-    dadosExportacaoCSV.push([0, 0, y0.toFixed(4), y0.toFixed(4)]);
+    dadosExportacaoCSV = [["Passo (n)", "x_n", "y_Euler", "Derivada_f(x,y)", "y_Exato", "Erro_Absoluto"]];
 
     let currentX = 0;
     let currentY = y0;
 
     try {
-        for (let n = 1; n <= limit; n++) {
+        // O loop agora começa do 0 para igualar a tabela do Slide 6
+        for (let n = 0; n <= limit; n++) {
             
-            // Passo de Euler
-            let derivada = math.evaluate(fStr, { x: currentX, y: currentY });
-            currentY = currentY + (h * derivada);
-            currentX = currentX + h;
-            
-            // Passo Exato (Analítico)
+            // 1. Calcula o valor exato naquele ponto
             let exatoY = calcularSolucaoExata(fStr, currentX, y0);
+            
+            // 2. Calcula a Derivada f(x,y) naquele ponto (Como no slide)
+            let derivada = math.evaluate(fStr, { x: currentX, y: currentY });
+            
+            // 3. Calcula o Erro (Slide 5)
+            let erroAbsoluto = Math.abs(exatoY - currentY);
 
+            // Armazena para o gráfico e CSV
             dadosX.push(currentX.toFixed(2));
             dadosY_Euler.push(currentY.toFixed(4));
             dadosY_Exato.push(exatoY.toFixed(4));
+            dadosExportacaoCSV.push([n, currentX.toFixed(4), currentY.toFixed(4), derivada.toFixed(4), exatoY.toFixed(4), erroAbsoluto.toFixed(6)]);
 
-            // Salva na matriz do CSV
-            dadosExportacaoCSV.push([n, currentX.toFixed(4), currentY.toFixed(4), exatoY.toFixed(4)]);
-
-            // Desenha a tabela visual (Limito a 30 pra interface não travar)
+            // Desenha a linha na Tabela HTML
             if (n <= 30) {
                 rowsHTML += `
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                        <td class="px-8 py-4 font-mono text-sm text-slate-500">${n.toString().padStart(4, '0')}</td>
-                        <td class="px-8 py-4 font-bold">${currentX.toFixed(3)}s</td>
-                        <td class="px-8 py-4 font-black text-emerald-600">${currentY.toFixed(4)}</td>
-                        <td class="px-8 py-4">
-                            <span class="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-400 px-3 py-1 rounded-full text-[10px] font-black uppercase">Calculado</span>
-                        </td>
+                        <td class="px-6 py-4 font-mono text-slate-500">${n}</td>
+                        <td class="px-6 py-4 font-bold">${currentX.toFixed(2)}</td>
+                        <td class="px-6 py-4 font-black text-slate-800 dark:text-white">${currentY.toFixed(4)}</td>
+                        <td class="px-6 py-4 font-bold text-emerald-600">${derivada.toFixed(4)}</td>
+                        <td class="px-6 py-4 font-bold text-red-500">${erroAbsoluto.toFixed(4)}</td>
                     </tr>
                 `;
             }
+
+            // 4. Prepara o próximo passo de Euler: y_n+1 = y_n + h * f(x,y)
+            currentY = currentY + (h * derivada);
+            currentX = currentX + h;
         }
         
-        // Logica Anti-Duplicata no Histórico
         const indexExistente = historico.findIndex(item => item.func === fStr && item.yInicial === y0 && item.passo === h && item.limite === limit);
-        if (indexExistente !== -1) {
-            historico.splice(indexExistente, 1);
-        }
+        if (indexExistente !== -1) historico.splice(indexExistente, 1);
         historico.unshift({ func: fStr, yInicial: y0, passo: h, limite: limit });
 
         document.getElementById('tableBody').innerHTML = rowsHTML;
-        
-        // Manda os dados pro gráfico duplo!
         atualizarGrafico(dadosX, dadosY_Euler, dadosY_Exato);
         document.getElementById('previewFuncao').innerText = `f(x, y) = ${fStr}`;
         
+        salvarDadosNoNavegador();
+        
     } catch (error) {
-        alert("Erro no cálculo da fórmula.");
+        alert("Erro no cálculo numérico da equação.");
     }
 }
 
@@ -121,7 +162,6 @@ function atualizarGrafico(labels, dataEuler, dataExata) {
                     pointBackgroundColor: '#ffffff',
                     pointBorderColor: '#047857',
                     pointBorderWidth: 2,
-                    pointHoverRadius: 7,
                     fill: false,
                     order: 1
                 },
@@ -155,17 +195,11 @@ function atualizarGrafico(labels, dataEuler, dataExata) {
     });
 }
 
-// ---- FUNÇÃO DE EXPORTAR CSV ----
 function exportarCSV() {
-    if (dadosExportacaoCSV.length === 0) {
-        alert("Execute uma simulação primeiro para ter dados!");
-        return;
-    }
-
+    if (dadosExportacaoCSV.length === 0) { alert("Execute uma simulação primeiro!"); return; }
     let csvContent = dadosExportacaoCSV.map(e => e.join(",")).join("\n");
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
-    
     const url = URL.createObjectURL(blob);
     link.setAttribute("href", url);
     link.setAttribute("download", "Resultados_EulerSolve.csv");
@@ -175,7 +209,6 @@ function exportarCSV() {
     document.body.removeChild(link);
 }
 
-// ---- HISTÓRICO E UI ----
 function abrirHistorico() {
     document.getElementById('modalHistorico').classList.remove('hidden');
     atualizarListaHistorico();
@@ -183,22 +216,17 @@ function abrirHistorico() {
 
 function atualizarListaHistorico() {
     const lista = document.getElementById('listaHistorico');
-    
     if (historico.length > 0) {
         lista.innerHTML = historico.map((item, index) => `
-            <li class="group p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 transition-all flex justify-between items-center shadow-sm">
-                
-                <div onclick="carregarDoHistorico(${index})" class="cursor-pointer flex-1">
+            <li class="p-4 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 flex justify-between items-center shadow-sm">
+                <div onclick="carregarDoHistorico(${index})" class="cursor-pointer">
                     <span class="text-xs font-bold text-slate-400 block uppercase tracking-wider mb-1">Recente</span>
                     <span class="font-black text-emerald-600 dark:text-emerald-400 text-lg">f(x) = ${item.func}</span> 
-                    <span class="font-bold text-slate-600 dark:text-slate-300 ml-2">| y(0) = ${item.yInicial} | h = ${item.passo} | iter = ${item.limite}</span>
+                    <span class="font-bold text-slate-600 dark:text-slate-300 ml-2">| y(0)=${item.yInicial} | h=${item.passo} | N=${item.limite}</span>
                 </div>
-                
-                <div class="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button onclick="carregarDoHistorico(${index})" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-700 font-bold px-3 py-1 rounded-lg transition-colors">Carregar</button>
-                    <button onclick="excluirItemHistorico(${index})" title="Excluir" class="bg-red-100 hover:bg-red-200 text-red-600 p-2 rounded-lg transition-colors">
-                        <i data-lucide="trash" class="w-4 h-4"></i>
-                    </button>
+                <div class="flex gap-2">
+                    <button onclick="carregarDoHistorico(${index})" class="bg-emerald-100 text-emerald-700 font-bold px-3 py-1 rounded-lg">Carregar</button>
+                    <button onclick="excluirItemHistorico(${index})" class="bg-red-100 text-red-600 p-2 rounded-lg"><i data-lucide="trash" class="w-4 h-4"></i></button>
                 </div>
             </li>
         `).join('');
@@ -210,12 +238,14 @@ function atualizarListaHistorico() {
 
 function excluirItemHistorico(index) {
     historico.splice(index, 1); 
+    salvarDadosNoNavegador();
     atualizarListaHistorico(); 
 }
 
 function limparHistoricoTudo() {
-    if(confirm("Tem certeza que deseja apagar todo o histórico?")) {
+    if(confirm("Apagar todo o histórico?")) {
         historico = []; 
+        salvarDadosNoNavegador();
         atualizarListaHistorico();
     }
 }
@@ -226,13 +256,11 @@ function carregarDoHistorico(index) {
     document.getElementById('y0').value = dados.yInicial;
     document.getElementById('stepH').value = dados.passo;
     document.getElementById('iterLimit').value = dados.limite;
-    
     fecharModais();
     calcularEuler();
 }
 
 function abrirTeoria() { document.getElementById('modalTeoria').classList.remove('hidden'); }
-
 function fecharModais() { 
     document.getElementById('modalHistorico').classList.add('hidden');
     document.getElementById('modalTeoria').classList.add('hidden');
@@ -247,5 +275,8 @@ function resetar() {
     calcularEuler(); 
 }
 
-// Inicia com um calculo basico pra tela não ficar em branco
-window.onload = calcularEuler;
+window.onload = () => {
+    carregarDadosDoNavegador(); 
+    document.getElementById('previewFuncao').innerText = `f(x, y) = ${document.getElementById('funcao').value}`;
+    calcularEuler(); 
+};
